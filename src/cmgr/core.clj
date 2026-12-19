@@ -9,6 +9,7 @@
             [ring.middleware.file :refer [wrap-file]]
             [ring.middleware.params :refer [wrap-params]]
             [ring.middleware.multipart-params :refer [wrap-multipart-params]]
+            [ring.middleware.reload :refer [wrap-reload]]
             [clojure.java.shell :as shell])
   (:gen-class))
 
@@ -25,15 +26,19 @@
                              (slurp (str(System/getenv "HOME") "/.cmgr")))))))
 
 
+;; 2026-12-18 Requests work fine to http://localhost:8080/1990_f250/images/saginaw/IMG_6867_s.jpg
+;; Why does this code think othewise?
+
 ;; Be specific that we only do dynamic requests to the /cmgr endpoint.
 ;; Anything else is a 404 here, and wrap-file will try to load static content aka a file.
 ;; Frankly, it would have been easier to use slurp to load static content rather than ring's wrap-file.
 (defn handler
   [request]
+  (cmgr.state/msg "handler called")
   (if (not (some? (re-matches #".*/cmgr[/]*" (:uri request))))
     ;; calling code in ring.middleware.file expects a status 404 when the handler doesn't have an answer.
+    ;; This isn't an actual 404, just a weird way of letting wrap-file know to handle the request.
     (let [err-return {:status 404 :body (format "Unknown request %.40s ..." (:uri request))}]
-      (print (format "404 uri: %s\n" (:uri request))) (flush)
       err-return)
     (let [temp-params (as-> request yy
                         (:form-params yy) ;; We only support POST requests now.
@@ -55,6 +60,7 @@
        :body @cmgr.state/html-out})))
 
 (comment
+  ;; http://localhost:8080/1990_f250/images/saginaw/IMG_6867_s.jpg
   ;; This might not be what we want to fix a uri.
   (-> (ringu/redirect requri)
       (assoc :session new-session)
@@ -93,18 +99,48 @@
 
 ;; We need to dynamically discover the export path at run time, NOT compile time, therefor we must
 ;; use defn and not def (as you will see in every other ring server example). 
-(defn make-app [& args]
-  (-> handler
+(defn app-fn [& args]
+  (-> #'handler
+      wrap-reload 
       (local-wrap-ignore-favicon)
       (wrap-file (get-conf :export-path) {:allow-symlinks? true
                                           :prefer-handler? true})
       (wrap-multipart-params)
       (wrap-params)))
 
+(def app-def
+  (-> handler
+      local-wrap-ignore-favicon
+      (wrap-file (get-conf :export-path) {:allow-symlinks? true
+                                          :prefer-handler? true})
+      wrap-multipart-params
+      wrap-params))
 
-;; Unclear how defonce and lein ring server headless will play together.
+(defonce server (atom nil))
+
+;; 2026-12-18
+;; {:join? false}  make repl use interactive
+;; instead of #'(make-app) could (make-app) return a fn handle?
+
 (defn ds []
-  (defonce server (ringa/run-jetty (make-app) {:port 8080 :join? false})))
+  (reset! server (ringa/run-jetty (app-fn) {:port 8080 :join? false})))
+
+(defn dsx []
+  (reset! server (ringa/run-jetty (wrap-reload #'app-def) {:port 8080 :join? false})))
+
+(defn start! []
+  (reset! server (ringa/run-jetty (app-fn :export-path "./public")
+                            {:port 8080 :join? false})))
+
+(defn startx! []
+  (reset! server (ringa/run-jetty (wrap-reload #'app-def)
+                            {:port 8080 :join? false})))
+
+(defn stop! []
+  (when @server
+    (.stop @server)
+    (reset! server nil)))
+
 
 (defn -main
   "Parse the states.dat file."
@@ -113,8 +149,9 @@
   ;; (print (format "now in ns: %s\n" *ns*))
   (cmgr.state/set-config (read-config))
   (print (format "config:\n%s\n" @cmgr.state/config))
-  (ds)
+  ;; (ds) ;; start server
+  (dsx) ;; start server
   (prn "server: " server)
-  (.start server)
-  (shell/sh "open" "http://localhost:8080/cmgr")
-  )
+  ;; (.start server) ;; 2026-12-18 redundant?
+  (cmgr.state/msg "-main called")
+  (shell/sh "open" "http://localhost:8080/cmgr"))

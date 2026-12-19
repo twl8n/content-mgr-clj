@@ -81,6 +81,13 @@
           alt text: {{alt_text}}<br>
           item_order: {{item_order}}<br>
           Valid: {{valid_content}}<br>
+          <form action="/cmgr" method="post">
+	    <input type="hidden" name="d_state" value="{{d_state}}">
+	    <input type="hidden" name="con_pk" value="{{con_pk}}">
+	    <input type="hidden" name="page_pk" value="{{page_pk}}">
+            <input type="hidden" name="site_name" value="{{site_name}}">
+	    <input type="submit" name="delete" value="Delete">&nbsp;&nbsp;&nbsp;
+          </form>
           <!-- renamed dcc_con_pk to content -->
           <!-- {c {{dcc_con_pk start &lt;tr -2 stop &lt;/tr&gt; +2} -->
           <br clear="all">
@@ -89,6 +96,6 @@
       </tr>
       {{/content}}
     </table>
-    Template: item_search.html  
+    Template: item_search.html  d_state: {{d_state}}
   </body>
 </html>

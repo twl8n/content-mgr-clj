@@ -6,7 +6,7 @@
  {
   ;; By specifying a clojure version in :deps, we will override the installed, default version.
   org.clojure/clojure {:mvn/version "1.12.4"} 
-  org.xerial/sqlite-jdbc {:mvn/version "3.21.0"}
+  org.xerial/sqlite-jdbc {:mvn/version "3.45.3.0"} ;; 2026-12-17
   de.ubercode.clostache/clostache {:mvn/version "1.4.0"}
   seancorfield/next.jdbc {:mvn/version "1.2.659"} ;; Requires clojure 1.10.2
   ring/ring {:mvn/version "1.15.3"}

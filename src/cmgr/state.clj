@@ -28,10 +28,17 @@
   [new-config]
   (reset! config new-config))
 
+(comment
+  (cmgr.state/set-config (cmgr.core/read-config))
+  @config
+  )
+
+;; 2026-12-18 There is no cmgr.core/init-config, so this must be ancient?
+
 ;; This won't work until cmgr.core has finished compiling, thus we use `resolve`.
 ;; todo: explain how this works and why.
-(when (resolve 'cmgr.core/init-config)
-  (set-config ((eval (resolve 'cmgr.core/init-config)))))
+;; (when (resolve 'cmgr.core/init-config)
+;;   (set-config ((eval (resolve 'cmgr.core/init-config)))))
 
 (def html-out (atom ""))
 
@@ -46,7 +53,7 @@
 ;; I guess ds-opts is a "datasource with options" in next.jdbc parlance.
 (def ds-opts (jdbc/with-options db {:return-keys true :builder-fn rs/as-unqualified-maps}))
 
-(defn msg [arg] (printf "%s\n" arg))
+(defn msg [arg] (printf "%s\n" arg) (flush))
 
 (def params (atom {}))
 
@@ -340,6 +347,13 @@
     [(Integer. width) (Integer. height)]))
 
 
+;; 2026-12-17 create an actual content record, given data including the path to an image.
+
+;; Creates the image dir if it does not exist. What happens if the dir already exists and has image files?
+
+;; Unable to delete images/items.
+;; todo: add delete button to image edit
+
 (defn gen-core
   "Do side effects, return (inc item_order)"
   [pdata short_name item_order]
@@ -349,6 +363,7 @@
         image_name (str/replace full_name #".*\/(.*)" "$1")
         xsize 320
         cmd (format "jpegtopnm < %s | pnmscale -xsize=%s | pnmtojpeg > %s 2>&1" full_name xsize full_s_name)
+        _ (printf "gen-core cmd: %s\n" cmd)
         conv_results (shell/sh "sh" "-c" cmd)
         [image_width image_height] (get_wh full_name)
         [s_width s_height] (get_wh full_s_name)
@@ -384,18 +399,36 @@
       ))
 )
 
+(defn thpf [yy]
+  "thread print flush, helper function, must return arg"
+  (pp/pprint @config)
+  (println)
+  (printf "auto_gen type: %s\n" (type yy)) (flush)
+  (doseq [gg yy] 
+    ;; needs a timestamp?
+    (printf "auto_gen img file: %s\n" gg) (flush))
+  yy)
+
 ;; Any non-thumbnail jpeg is ok. Get all jpeg, then remove *_s.jpg small thunbnail files.
 ;; Need to check exif orientation, and use jpegtran to rotate, before creating thumbnails.
 ;; Maybe separate out file munging from database record insert.
 
+;; 2026-12-17 This is probably where content page record creation starts by getting a list of images in the
+;; image_dir.
+
 (defn auto_gen []
+  (printf "auto_gen called\n") (flush)
   (let [page_pk (:page_pk @params)
         {:keys [site_path image_dir]} (jdbc/execute-one!
                                        ds-opts
                                        ["select site_path, image_dir from page where page_pk=?" page_pk])
         filter-fn (fn [xx] (re-find #"(?i).*\.jp.*g" xx))
         remove-fn (fn [xx] (re-find #"(?i).*_s\.jp.*g" xx))
+        _ (printf "auto_gen img file: %s\n" (format "%s/%s/images/%s" (:export-path @config) site_path image_dir))
+        _ (pp/pprint (.list (io/file (format "%s/%s/images/%s" (:export-path @config) site_path image_dir))))
+        _ (flush)
         file-list (->> (.list (io/file (format "%s/%s/images/%s" (:export-path @config) site_path image_dir)))
+                       (thpf) ;; thread printf debug
                        (filter filter-fn)
                        (remove remove-fn)
                        (sort))
@@ -404,6 +437,13 @@
 
     ;; Using reduce this way is like run! with an (ordinal) index
     (reduce #(gen-core page-data %2 %1) 1 file-list)))
+
+(comment
+  @config
+  (sort (.list (io/file (format "%s/%s/images/%s" "/Users/twl/Sites/content-manager-pages" "1990_f250" "saginaw"))))
+  
+  (.list (io/file "/Users/twl/1990_f250/images/saginaw"))
+  )
 
 
 (defn auto_gen_1 []
@@ -444,7 +484,55 @@
     ;; Using reduce this way is like run! with an (ordinal) index
     (reduce #(gen-core page-data %2 %1) 1 file-list)))
 
+;; Equivalent raw SQL:
+;; (jdbc/execute-one! ds ["DELETE FROM address WHERE id = ?" 8])
+(defn delete_con_pk []
+  "delete con_pk, remove image, remove _s.jpg image"
+  (msg (format "delete_con_pk runs\n"))
+  (let [{:keys [site_path image_dir]} (jdbc/execute-one!
+                                       ds-opts
+                                       ["select site_path, image_dir from page where page_pk=?" (:page_pk @params)])
+        {:keys [image_name s_name]} (jdbc/execute-one!
+                                     ds-opts
+                                     ["select image_name,s_name from content where con_pk=?" (:con_pk @params)])
+        
+        files [(format "%s/%s/images/%s/%s" (:export-path @config) site_path image_dir image_name)
+               (format "%s/%s/images/%s/%s" (:export-path @config) site_path image_dir s_name)]
+        _ (doseq [ff files] (msg ff))]
+    (doseq [ff files]
+      (shell/sh "sh" "-c" (format "mv %s ~/archive" ff)))
+    (jdbc/execute-one! ds-opts ["delete from content where con_pk=?" (:con_pk @params)])
+    ))
+
+(comment
+(nth [1 2] 1)
+(:out (shell/sh "sh" "-c" (format "ls -d ~/archive")))
+  (jdbc/execute! ds-opts ["select * from page where page_pk=4315"])
+
+  (let [page_pk "4315"
+        con_pk "4667"
+        {:keys [site_path image_dir]} (jdbc/execute-one!
+                                 ds-opts
+                                 ["select site_path, image_dir from page where page_pk=?" page_pk])
+        {:keys [image_name s_name]} (jdbc/execute-one!
+                                    ds-opts
+                                    ["select image_name,s_name from content where con_pk=?" con_pk])
+        ]
+    [(format "%s/%s/images/%s/%s" (:export-path @config) site_path image_dir image_name)
+     (format "%s/%s/images/%s/%s" (:export-path @config) site_path image_dir s_name)])
+ )
+
+
 ;; Quick description of v5 state transition table format.
+;; Hashmap of state names
+;; Values in the hashmap are lists (of lists) of transitions for that state.
+;; Transition list is: state-key function-symbol next-state
+;; If state-key exists in data known to the state machine then true and perform the action.
+;; some-fn-symbol is a function that performs the action.
+;; If the function returns true, then transitionn to :other-state.
+;; If action returns false, iterate through transitions.
+;; State-key true is always true.
+;; If the :other-state (next state) is nil, continue to iterate over transitions.
 (comment
   ;; This sort of describes the map of lists of lists that is the state table.
   {:starting-default-state
@@ -463,11 +551,12 @@
   (machine.util/check-infinite :page_search table)
   )
 
-;; Default is page_search. (How do you know that? Hard coded in core.clj?)
+;; Default is page_search, which you can see in core.clj (machine.util/traverse ... :page_search ...)
+;; State transition table.
 (def table
   {:page_search
    [[:edit nil :edit_page]
-    [:delete nil :ask_delete_page]
+    [:delete nil :ask_delete_page] ;; 2026-03-10 why no input "delete" in page_search.html? How would "delete" be true?
     [:insert nil :edit_new_page]
     [:item nil :item_search]
     [:site_gen nil :site_gen]
@@ -480,12 +569,13 @@
    :edit_page
    [[:save (fn [] (save_page) (page_search)) nil]
     [:continue (fn [] (save_page) (edit_page)) nil]
-    [:edit edit_page nil]]
+    [:edit edit_page nil]] ;; 2026-03-10 Where might this "edit" be true? Maybe page_search.html? Maybe we never hit this transition?
 
    :item_search
    [[:edit nil :edit_item]
     [:page_gen page_gen nil]
     [:auto_gen auto_gen nil]
+    [:delete delete_con_pk nil]
     [:true item_search nil]]
 
    :edit_item
@@ -514,7 +604,7 @@
    
    :ask_delete_page
    [[:confirm nil :delete_page]
-    [:true page_search nil]]
+    [:true page_search nil]] ;; 2026-03-10 Implicitly, "cancel" comes here without going to the :delete_page state.
 
    :delete_page
    [[:true delete_page nil]

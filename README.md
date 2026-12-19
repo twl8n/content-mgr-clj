@@ -22,6 +22,40 @@ The program runs, and your default web browser will open with:
 
 This works for me on MacOS 13.7.7. If the web browser doesn't open automatically, you'll have to do it yourself, and visit the URL above.
 
+#### Development in Emacs
+
+In the shell:
+`clj -M:nREPL -m nrepl.cmdline`
+
+Then in emacs:
+`cider-connect` accepting defaults
+
+Or
+`cider-jack-in` which seems to launch the nrepl from inside emacs and connecto it.
+
+Open a code buffer and:
+cider-load-buffer C-c C-k
+cider-repl-set-ns C-c M-n n
+
+Split window and open the cider buffer, work as usual.
+
+After starting nrepl, always do these in the clojure source file:
+C-c M-n n       cider-repl-set-ns
+C-c C-k         cider-load-buffer
+
+cider keystrokes to remember
+C-c M-n         cider-ns-map
+C-c M-n n       cider-repl-set-ns
+C-c C-k         cider-load-buffer
+C-c C-e         cider-eval-last-sexp
+C-c M-i         cider-inspect
+C-c M-z         cider-load-buffer-and-switch-to-repl-buffer
+M-x -r-c-bu RET cider-repl-clear-buffer
+C-c C-z 	    switch between the REPL and a Clojure file
+M-.             jump to the source
+C-c C-d C-d     view the documentation 
+
+
 
 todo: See https://clojure.org/guides/deps_and_cli#_using_git_libraries
 
@@ -90,6 +124,25 @@ rsync -azvP --delete site-one myserver:public_html/myboringlife/
 
 
 #### todo
+
+- 2026-12-17 img_123.JPG and img_123.jpeg will both result in img_123_s.jpg
+
+- 2026-12-17
+WARNING: A restricted method in java.lang.System has been called
+WARNING: java.lang.System::load has been called by org.sqlite.SQLiteJDBCLoader in an unnamed module (file:/Users/twl/.m2/repository/org/xerial/sqlite-jdbc/3.45.3.0/sqlite-jdbc-3.45.3.0.jar)
+WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for callers in this module
+WARNING: Restricted methods will be blocked in a future release unless native access is enabled
+
+- (fixed) 2026-12-17
+CAUSED BY:	java.lang.Exception: No native library is found for os.name=Mac and os.arch=aarch64. path=/org/sqlite/native/Mac/aarch64
+Caused by: java.sql.SQLException: Error opening connectio
+at cmgr.state$page_search.invokeStatic(state.clj:59)
+at cmgr.state$page_search.invoke(state.clj:58)
+at machine.util$traverse.invokeStatic(util.clj:82)
+at machine.util$traverse.invoke(util.clj:70)
+
+update deps.edn to version with native support for apple silicon
+org.xerial/sqlite-jdbc {:mvn/version "3.45.3.0"} ;; 2026-12-17
 
 - 2026-01-11 Lost the site name/description/title. Need to add it back. 
 
