@@ -28,8 +28,12 @@
   [new-config]
   (reset! config new-config))
 
+;; really just want this to run once, at load time, or any time before the code runs. Could memoize it, I
+;; guess?
+(set-config (cmgr.core/read-config))
+
 (comment
-  (cmgr.state/set-config (cmgr.core/read-config))
+  (set-config (cmgr.core/read-config))
   @config
   )
 
@@ -488,8 +492,9 @@
 ;; (jdbc/execute-one! ds ["DELETE FROM address WHERE id = ?" 8])
 (defn delete_con_pk []
   "delete con_pk, remove image, remove _s.jpg image"
-  (msg (format "delete_con_pk runs\n"))
-  (let [{:keys [site_path image_dir]} (jdbc/execute-one!
+  (msg (format "delete_con_pk runs. confirm: %s\n" (:confirm @params)))
+  (if (= (:confirm @params) "on")
+    (let [{:keys [site_path image_dir]} (jdbc/execute-one!
                                        ds-opts
                                        ["select site_path, image_dir from page where page_pk=?" (:page_pk @params)])
         {:keys [image_name s_name]} (jdbc/execute-one!
@@ -498,11 +503,11 @@
         
         files [(format "%s/%s/images/%s/%s" (:export-path @config) site_path image_dir image_name)
                (format "%s/%s/images/%s/%s" (:export-path @config) site_path image_dir s_name)]
-        _ (doseq [ff files] (msg ff))]
-    (doseq [ff files]
-      (shell/sh "sh" "-c" (format "mv %s ~/archive" ff)))
-    (jdbc/execute-one! ds-opts ["delete from content where con_pk=?" (:con_pk @params)])
-    ))
+        _ (doseq [ff files] (msg (format "deleting: %s\n" ff)))]
+      (doseq [ff files]
+        (shell/sh "sh" "-c" (format "mv %s ~/archive" ff)))
+      (jdbc/execute-one! ds-opts ["delete from content where con_pk=?" (:con_pk @params)]))
+    (msg (format "not deleting, not confirmed, confirm:%s con_pk: %s\n" (:confirm @params) (:con_pk @params)))))
 
 (comment
 (nth [1 2] 1)

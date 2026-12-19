@@ -3,9 +3,11 @@
    Oldthink: Must have position set to relative in order for contained boxes to behave
 */
 
+/* 2026-12-19 Was 90% and auto which cropped or changed aspect ratio. Weird. */
+
  .lrg_img {
     width: 90%;
-    height: auto;
+    height: 90%;
 }
 
 /*

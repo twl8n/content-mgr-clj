@@ -34,7 +34,7 @@
 ;; Frankly, it would have been easier to use slurp to load static content rather than ring's wrap-file.
 (defn handler
   [request]
-  (cmgr.state/msg "handler called")
+  ;; (cmgr.state/msg (format "handler req: %s\n" request))
   (if (not (some? (re-matches #".*/cmgr[/]*" (:uri request))))
     ;; calling code in ring.middleware.file expects a status 404 when the handler doesn't have an answer.
     ;; This isn't an actual 404, just a weird way of letting wrap-file know to handle the request.

@@ -121,9 +121,12 @@ cd ~/myexport
 rsync -azvP --delete site-one myserver:public_html/myboringlife/
 ```
 
-
-
 #### todo
+
+- 2026-12-18 Need better docs/web page prompts to avoid this duplicate page title:
+Saginaw Power Steering Upgrade / Saginaw Power Steering Upgrade
+
+- 2026-12-18 if the "Page name" is saginaw instead of saginaw.html, then generated files have name null_1_i.html ... and saginaw (not saginaw.html) so some bug in the regex that figures out root file name. Needs to default to .html and the regex needs to deal with non-html file names and still extract some sensible root-name value.
 
 - 2026-12-17 img_123.JPG and img_123.jpeg will both result in img_123_s.jpg
 

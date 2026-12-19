@@ -4,6 +4,11 @@
     <title>Item (Content) Search</title>
     <!-- item_search.html -->
   </head>
+  <style>
+    tr.section-header > * {
+        box-shadow: inset 0 1px 0 #ccc;
+    }   
+    </style>
   <body bgcolor="#FFFFFF">
     <table border=0 cellspacing=0 cellpadding=3 width="600">
       <tr> 
@@ -41,12 +46,6 @@
                 </form>
 	      </td>
 	      <td>
-                <form action="/cmgr" method="post">
-	          <input type="hidden" name="d_state" value="{{d_state}}">
-	          <input type="hidden" name="page_pk" value="{{page_pk}}">
-	          <input type="hidden" name="site_name" value="{{site_name}}">
-                  <input type="submit" name="insert" value="New item">&nbsp;&nbsp;&nbsp;
-                </form>
 	      </td>
 	      <td>
                 <form action="/cmgr" method="post">
@@ -63,7 +62,7 @@
     </table>
     <table border=0 cellspacing=0 cellpadding=3 width="600">
       {{#content}}
-      <tr> 
+      <tr class="section-header"> 
         <td bgcolor="#EEEEEE">
           <form action="/cmgr" method="post">
 	    <input type="hidden" name="d_state" value="{{d_state}}">
@@ -86,7 +85,11 @@
 	    <input type="hidden" name="con_pk" value="{{con_pk}}">
 	    <input type="hidden" name="page_pk" value="{{page_pk}}">
             <input type="hidden" name="site_name" value="{{site_name}}">
-	    <input type="submit" name="delete" value="Delete">&nbsp;&nbsp;&nbsp;
+	    <label>
+            <input type="submit" name="delete" value="Delete">&nbsp;&nbsp;&nbsp;
+          <input type="checkbox" name="confirm">
+          Click checkbox to confirm delete
+          </label>
           </form>
           <!-- renamed dcc_con_pk to content -->
           <!-- {c {{dcc_con_pk start &lt;tr -2 stop &lt;/tr&gt; +2} -->

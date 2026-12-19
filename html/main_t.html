@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html>
   <head>
+    <!-- template main_t.html -->
     <title>{{page_title}} / {{body_title}}</title>
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta http-equiv="Content-Type" content="text/html; charset=iso-8859-1">
@@ -24,6 +25,7 @@
                border="0"
                align="right"
                alt="{{alt_text}}"
+               title="{{alt_text}}"
                vspace="0"
                hspace="10">
         </a>
@@ -33,13 +35,15 @@
       </div>
       {{#remainder}}
       <div class="entry">
-          <a href="{{pf_name}}" id="{{ordinal}}">
-            <img src="./images/{{image_dir}}/{{s_name}}"
+        <hr>
+        <a href="{{pf_name}}" id="{{ordinal}}">
+          <img src="./images/{{image_dir}}/{{s_name}}"
                width="{{s_width}}"
                height="{{s_height}}"
                border="0"
                align="right"
                alt="{{alt_text}}"
+               title="{{alt_text}}"
                vspace="0"
                hspace="10">
         </a>
