@@ -118,6 +118,8 @@ Rsync each site to the server. Here's an example rsync command:
 
 ```
 cd ~/myexport
+# do a dry run
+rsync -nazvP --delete site-one myserver:public_html/myboringlife/
 rsync -azvP --delete site-one myserver:public_html/myboringlife/
 ```
 
