@@ -251,6 +251,21 @@
 (defn newline-to-br [some-text]
   (str/replace some-text #"[\n\r]{2}" "<br>"))
 
+(comment
+  (def template
+    "{{#items}}
+   {{name}}: {{#enabled}}YES{{/enabled}}{{^enabled}}NO{{/enabled}}
+    {{/items}}")
+
+
+  (def data
+    {:items
+     [{:name "A" :enabled 1}
+      {:name "B" :enabled 0} 
+      {:name "C" :enabled 1}]})
+
+  (clostache/render template data)
+  )
 
 (defn gen_single_page [page_pk menu_text]
   (let [nav (slurp (format "%s/nav.html" (:export-path @config)))
@@ -265,10 +280,14 @@
         content-raw (jdbc/execute!
                       ds-opts
                       ["select con_pk,image_height,description,alt_text,valid_content,s_name,s_width,s_height,
-			image_name,image_width,item_order
+			image_name,image_width,item_order,
+			(image_height < image_width) as is_horiz
 			from content where page_fk=? and valid_content=1 order by item_order, con_pk" page_pk])
         ;; Changing content-raw here effects all downstream code, like gen_image_pages.
-        content-recs (mapv #(assoc %1 :description (newline-to-br (:description %1))) content-raw)
+        content-recs (mapv #(assoc %1
+                                   :description (newline-to-br (:description %1))
+                                   :is_horiz (= 1 (:is_horiz %1))) content-raw)
+
         ;; For :flag I'm pretty sure we want the first record which is ordinal (index) zero.
         content-ordinal (map-indexed #(assoc %2 :ordinal  (inc %1)
                                              :flag (= (inc %1) 1)
@@ -290,6 +309,20 @@
                                         ready-data)]
     (spit full_page_name html-fragment)
     (gen_image_pages ready-data)))
+
+(comment
+        _ (pp/pprint ready-data)
+  (let [page_pk 4315
+        content-raw (jdbc/execute!
+                      ds-opts
+                      ["select con_pk, IIF(image_height > image_width, 'true', 'false') as is_horiz
+			from content where page_fk=? and valid_content=1 order by item_order, con_pk" page_pk])
+        ]
+    content-raw)
+  )
+;; image_height,description,alt_text,valid_content,s_name,s_width,s_height,
+;; 			image_name,image_width,item_order
+
 
 
 (defn site_gen []
@@ -371,9 +404,9 @@
         conv_results (shell/sh "sh" "-c" cmd)
         [image_width image_height] (get_wh full_name)
         [s_width s_height] (get_wh full_s_name)
-        {:keys [exists]} (jdbc/execute-one!
+        {:keys [exists con_pk]} (jdbc/execute-one!
                           ds-opts
-                          ["select (count(*)>0) as 'exists' from content where image_name=? and page_fk=?"
+                          ["select (count(*)>0) as 'exists',con_pk from content where image_name=? and page_fk=?"
                            image_name page_pk])
         s_name (str/replace full_s_name #".*\/(.*)" "$1")
         insert-data {:page_fk page_pk
@@ -385,9 +418,17 @@
                      :item_order item_order
                      :s_name s_name
                      :s_width s_width
+                     :s_height s_height}
+        update-data {:page_fk page_pk
+                     :image_name image_name
+                     :image_width image_width
+                     :image_height image_height
+                     :s_name s_name
+                     :s_width s_width
                      :s_height s_height}]
-    (when (= 0 exists)
-      (sql/insert! ds-opts :content insert-data)))
+    (if (= 0 exists)
+      (sql/insert! ds-opts :content insert-data)
+      (sql/update! ds-opts :content update-data {:con_pk con_pk})))
   (inc item_order))
 
 ;; 2024-11-07 auto_gen images. Use any image in the directory. Sequence is based on string sorting.
