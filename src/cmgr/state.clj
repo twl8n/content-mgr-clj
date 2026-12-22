@@ -388,21 +388,19 @@
 
 ;; Creates the image dir if it does not exist. What happens if the dir already exists and has image files?
 
-;; Unable to delete images/items.
-;; todo: add delete button to image edit
-
+;; When images exist, update image relevant fields in the db record.
 (defn gen-core
-  "Do side effects, return (inc item_order)"
+  "Do side effects, return (inc item_order). Always generate thumbnails, in case an image is rotated outside this app."
   [pdata short_name item_order]
   (let [{:keys [site_path image_dir page_pk]} pdata
         full_name (format "%s/%s/images/%s/%s" (:export-path @config) site_path image_dir short_name)
         full_s_name (str/replace full_name #"(?i)\.jp.*g" "_s.jpg")
         image_name (str/replace full_name #".*\/(.*)" "$1")
-        xsize 320
+        [image_width image_height] (get_wh full_name)
+        xsize (if (> image_height image_width) 320 640) ;; 320 only works for vertical
         cmd (format "jpegtopnm < %s | pnmscale -xsize=%s | pnmtojpeg > %s 2>&1" full_name xsize full_s_name)
         _ (printf "gen-core cmd: %s\n" cmd)
         conv_results (shell/sh "sh" "-c" cmd)
-        [image_width image_height] (get_wh full_name)
         [s_width s_height] (get_wh full_s_name)
         {:keys [exists con_pk]} (jdbc/execute-one!
                           ds-opts

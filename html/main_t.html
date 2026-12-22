@@ -17,31 +17,45 @@
       {{&menu_text}}
       <hr>
       <!-- <div class="entry"> -->
-      <!--   {{#start_inner}} -->
-      <!--   <a href="{{pf_name}}" id="{{ordinal}}"> -->
-      <!--     <img src="./images/{{image_dir}}/{{s_name}}" -->
-      <!--          width="{{s_width}}" -->
-      <!--          height="{{s_height}}" -->
-      <!--          border="0" -->
-      <!--          align="right" -->
-      <!--          alt="{{alt_text}}" -->
-      <!--          title="{{alt_text}}" -->
-      <!--          vspace="0" -->
-      <!--          hspace="10"> -->
-      <!--   </a> -->
-      <!--   {{&description}} -->
-      <!--   <br clear="all"> -->
-      <!--   {{/start_inner}} -->
-      <!-- </div> -->
+        <!--   {{#start_inner}} -->
+        <!--   <a href="{{pf_name}}" id="{{ordinal}}"> -->
+          <!--     <img src="./images/{{image_dir}}/{{s_name}}" -->
+          <!--          width="{{s_width}}" -->
+          <!--          height="{{s_height}}" -->
+          <!--          border="0" -->
+          <!--          align="right" -->
+          <!--          alt="{{alt_text}}" -->
+          <!--          title="{{alt_text}}" -->
+          <!--          vspace="0" -->
+          <!--          hspace="10"> -->
+          <!--   </a> -->
+        <!--   {{&description}} -->
+        <!--   <br clear="all"> -->
+        <!--   {{/start_inner}} -->
+        <!-- </div> -->
       {{#content-ordinal}}
-      <!-- 2026-12-21 only render the hr on non-first items, the top menu already has a bottom hr -->
+      <!--
+          2026-12-21 only render the hr on non-first items, the top menu already has a bottom hr
+          remove and replace deprecated attributes
+                 align="right"
+                 hspace="10"
+                 border="0"
+                 vspace="0"
+        -->
       {{^flag}}<hr>{{/flag}}
       {{#is_horiz}}
       <div class="entry">
-        <p>
-	  <img src="images/{{image_dir}}/{{image_name}}" border="0" alt="{{alt_text}}" vspace="0" hspace="10" class="lrg_img">
-        </p>
-        <p>
+        <div style="display: block;">
+          <a href="{{pf_name}}" id="{{ordinal}}">
+            <img src="./images/{{image_dir}}/{{s_name}}"
+                 width="{{s_width}}"
+                 height="{{s_height}}"
+                 alt="{{alt_text}}"
+                 title="{{alt_text}}"
+                 style="float: right; margin-left: 10px;" >
+          </a>
+        </div>
+        <p style="clear: both;">
           {{&description}}
         </p>
       </div>
@@ -52,12 +66,9 @@
           <img src="./images/{{image_dir}}/{{s_name}}"
                width="{{s_width}}"
                height="{{s_height}}"
-               border="0"
-               align="right"
                alt="{{alt_text}}"
                title="{{alt_text}}"
-               vspace="0"
-               hspace="10">
+               style="float: right; margin-left: 10px;" >
         </a>
         {{&description}}
 	<br clear="all">
@@ -67,13 +78,13 @@
     </div> <!-- end content -->
     <script>
       function openNav() {
-      console.log("openNav");
+          console.log("openNav");
           document.getElementById("mySidebar").style.width = "250px";
           document.getElementById("main").style.marginLeft = "250px";
       }
       
       function closeNav() {
-      console.log("closeNav");
+          console.log("closeNav");
           document.getElementById("mySidebar").style.width = "0";
           document.getElementById("main").style.marginLeft= "0";
       }
